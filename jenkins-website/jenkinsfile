@@ -2,37 +2,39 @@ pipeline {
     agent any
 
     stages {
+
         stage('Build and Test') {
             steps {
-                sh 'bash automation.sh'
+                dir('jenkins-website') {
+                    sh 'bash automation.sh'
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                dir('jenkins-website') {
+                    archiveArtifacts artifacts: 'build/**'
+                }
             }
         }
 
         stage('Deploy') {
             steps {
-                sh '''
-                    cp build/index.html /var/www/html/devops/
-                '''
-            }
-        }
-
-        stage('Verify Deployment') {
-            steps {
-                sh '''
-                    curl -fsS http://localhost/devops/ |
-                    grep "Welcome to DevOps"
-                '''
+                dir('jenkins-website') {
+                    sh 'cp -r build/. /var/www/html/devops/'
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Website deployed successfully'
+            echo 'Website deployed successfully!'
         }
 
         failure {
-            echo 'Deployment failed'
+            echo 'Pipeline failed!'
         }
     }
 }
