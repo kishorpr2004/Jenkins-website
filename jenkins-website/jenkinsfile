@@ -4,19 +4,35 @@ pipeline {
     stages {
         stage('Build and Test') {
             steps {
-                dir('jenkins-website'){
                 sh 'bash automation.sh'
             }
         }
-}
 
-        stage('Archive') {
+        stage('Deploy') {
             steps {
-                    dir('jenkins-website'){
-                archiveArtifacts artifacts: 
-'build/**'
+                sh '''
+                    cp build/index.html /var/www/html/devops/
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            steps {
+                sh '''
+                    curl -fsS http://localhost/devops/ |
+                    grep "Welcome to DevOps"
+                '''
             }
         }
     }
-}
+
+    post {
+        success {
+            echo 'Website deployed successfully'
+        }
+
+        failure {
+            echo 'Deployment failed'
+        }
+    }
 }
