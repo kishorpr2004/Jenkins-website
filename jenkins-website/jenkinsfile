@@ -4,14 +4,19 @@ pipeline {
     stages {
         stage('Build and Test') {
             steps {
+                dir('jenkins-website'){
                 sh 'bash automation.sh'
             }
         }
+}
 
         stage('Archive') {
             steps {
-                archiveArtifacts artifacts: 'build/index.html'
+                    dir('jenkins-website'){
+                archiveArtifacts artifacts: 
+'build/**'
             }
         }
     }
+}
 }
