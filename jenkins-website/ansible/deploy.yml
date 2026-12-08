@@ -1,0 +1,52 @@
+---
+- name: Deploy DevOps Website
+  hosts: webservers
+  become: true
+
+  vars:
+    website_directory: /var/www/html/ansible-website
+
+  tasks:
+
+    - name: Install Apache web server
+      ansible.builtin.apt:
+        name: apache2
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Start and enable Apache
+      ansible.builtin.service:
+        name: apache2
+        state: started
+        enabled: true
+
+    - name: Create website directory
+      ansible.builtin.file:
+        path: "{{ website_directory }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Deploy existing website
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../index.html"
+        dest: "{{ website_directory }}/index.html"
+        mode: '0644'
+
+    - name: Verify website deployment
+      ansible.builtin.uri:
+        url: http://localhost/ansible-website/
+        status_code: 200
+        return_content: true
+      register: website_result
+
+    - name: Verify website content
+      ansible.builtin.assert:
+        that:
+          - "'Welcome to DevOps' in website_result.content"
+
+    - name: Display deployment result
+      ansible.builtin.debug:
+        msg: "Website deployed successfully using Ansible!"
