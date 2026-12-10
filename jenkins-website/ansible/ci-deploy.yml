@@ -1,0 +1,32 @@
+---
+- name: Automated Website Deployment
+  hosts: webservers
+  become: false
+  gather_facts: false
+
+  vars:
+    website_directory: /var/www/html/ansible-website
+
+  tasks:
+
+    - name: Deploy tested website
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../build/index.html"
+        dest: "{{ website_directory }}/index.html"
+        mode: '0644'
+
+    - name: Verify website availability
+      ansible.builtin.uri:
+        url: http://localhost/ansible-website/
+        status_code: 200
+        return_content: true
+      register: website_result
+
+    - name: Verify website content
+      ansible.builtin.assert:
+        that:
+          - "'Welcome to DevOps' in website_result.content"
+
+    - name: Display deployment result
+      ansible.builtin.debug:
+        msg: "Automated deployment successful!"
