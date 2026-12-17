@@ -1,0 +1,54 @@
+---
+- name: Terraform Ansible Integration
+  hosts: webservers
+  become: true
+
+  vars_files:
+    - server-vars.yml
+
+  tasks:
+
+    - name: Install Apache
+      ansible.builtin.apt:
+        name: "{{ server_package }}"
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Start Apache
+      ansible.builtin.service:
+        name: "{{ server_service }}"
+        state: started
+        enabled: true
+
+    - name: Create website directory
+      ansible.builtin.file:
+        path: "{{ website_directory }}"
+        state: directory
+        owner: "{{ deployment_user }}"
+        group: "{{ deployment_user }}"
+        mode: '0755'
+
+    - name: Deploy website
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../index.html"
+        dest: "{{ website_directory }}/index.html"
+        owner: "{{ deployment_user }}"
+        group: "{{ deployment_user }}"
+        mode: '0644'
+
+    - name: Verify website
+      ansible.builtin.uri:
+        url: "{{ website_url }}"
+        status_code: 200
+        return_content: true
+      register: website_result
+
+    - name: Verify website content
+      ansible.builtin.assert:
+        that:
+          - "'Welcome to DevOps' in website_result.content"
+
+    - name: Display success message
+      ansible.builtin.debug:
+        msg: "Terraform and Ansible integration successful!"
